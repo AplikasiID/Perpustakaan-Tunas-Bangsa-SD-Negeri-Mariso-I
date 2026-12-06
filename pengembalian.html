@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    /* ===== OVERRIDE WARNA BACKGROUND UTAMA (selaras dengan Rincian) ===== */
+    /* ===== WRAPPER SCROLL SENDIRI (FIX SIDEBAR STICKY DI GOOGLE APPS SCRIPT) ===== */
+    html, body {
+      height: 100%;
+      margin: 0;
+    }
+    body {
+      background: linear-gradient(135deg, #1e3a5f 0%, #2d5a8c 100%);
+      min-height: 100vh;
+      overflow: hidden;
+    }
+    .app-scroll {
+      height: 100vh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .container {
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      gap: 20px;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 1024px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        position: sticky;
+        top: 80px;
+        z-index: 10;
+      }
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      height: fit-content;
+      position: sticky;
+      top: 84px;
+    }
+
+    .main-content {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* ===== CARD ===== */
+    .card {
+      background: rgba(173, 200, 230, 0.95);
+      border: none;
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+      color: #1e3a5f;
+    }
+
+    .card h3 {
+      color: #1e3a5f;
+      font-weight: 700;
+    }
+
+    .sidebar .card {
+      padding: 16px;
+    }
+
+    .sidebar .card h3 {
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+
+    /* ===== SIDEBAR FORM OVERRIDES ===== */
+    .sidebar .form-group label {
+      font-size: 11px;
+      margin-bottom: 4px;
+    }
+
+    .sidebar .btn.secondary {
+      width: 100%;
+      display: block;
+      white-space: normal;
+      text-align: center;
+    }
+
+    /* ===== ACCORDION HEADER (sidebar mobile) ===== */
+    .sidebar-header {
+      display: none;
+      background: #2d5a8c;
+      color: #fff;
+      padding: 12px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+      margin-bottom: 12px;
+      transition: all 0.3s ease;
+      user-select: none;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    }
+
+    .sidebar-header:hover {
+      background: #1e3a5f;
+    }
+
+    .sidebar-header .icon {
+      font-size: 14px;
+      transition: transform 0.3s ease;
+      margin-left: 8px;
+    }
+
+    .sidebar-header.collapsed .icon {
+      transform: rotate(180deg);
+    }
+
+    .sidebar {
+      transition: all 0.3s ease;
+      max-height: 1000px;
+      opacity: 1;
+      overflow: hidden;
+    }
+
+    .sidebar.hidden {
+      display: flex !important;
+      max-height: 0;
+      opacity: 0;
+      margin-bottom: 0 !important;
+      padding: 0 !important;
+      gap: 0 !important;
+    }
+
+    /* ===== FORM ===== */
+    .form-group label {
+      color: #1e3a5f;
+      font-weight: 600;
+      font-size: 13px;
+      margin-bottom: 6px;
+    }
+
+    .form-group input[type="number"],
+    .form-group select,
+    #scanKodeKembali {
+      padding: 8px 12px;
+      border: 1px solid rgba(30, 58, 95, 0.3);
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.85);
+      color: #1e3a5f;
+      font-size: 13px;
+    }
+
+    .form-group input:focus,
+    #scanKodeKembali:focus {
+      outline: none;
+      border-color: #2d5a8c;
+      box-shadow: 0 0 0 3px rgba(45, 90, 140, 0.1);
+    }
+
+    #scanKodeKembali {
+      border-color: rgba(30, 58, 95, 0.3);
+    }
+
+    /* ===== BUTTONS ===== */
+    .btn:not(.small):not(.secondary) {
+      background: #2d5a8c;
+      color: #fff;
+      border: none;
+      padding: 10px 24px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .btn:not(.small):not(.secondary):hover {
+      background: #1e3a5f;
+      box-shadow: 0 4px 12px rgba(30, 58, 95, 0.3);
+    }
+
+    .btn.secondary {
+      background: rgba(255, 255, 255, 0.7);
+      color: #1e3a5f;
+      border: 1px solid rgba(30, 58, 95, 0.2);
+      padding: 10px 24px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .btn.secondary:hover { background: rgba(255, 255, 255, 0.9); }
+
+    .btn.small {
+      background: rgba(255, 255, 255, 0.75);
+      color: #1e3a5f;
+      border: 1px solid rgba(30, 58, 95, 0.2);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .btn.small:hover { background: rgba(255, 255, 255, 0.95); }
+
+    /* ===== TABLE ===== */
+    .table-scroll {
+      overflow: hidden;
+      overflow-x: auto;
+      border-radius: 8px;
+      border: 1px solid rgba(30, 58, 95, 0.1);
+    }
+    .table-scroll table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      background: rgba(255, 255, 255, 0.6);
+      box-shadow: none;
+      margin: 0;
+    }
+    .table-scroll thead,
+    .table-scroll tbody,
+    .table-scroll tr {
+      background: transparent;
+      box-shadow: none;
+    }
+    .table-scroll thead {
+      background: rgba(45, 90, 140, 0.2);
+    }
+    .table-scroll thead th {
+      padding: 12px;
+      text-align: left;
+      color: #1e3a5f;
+      font-weight: 700;
+      font-size: 12px;
+      border-bottom: 1px solid rgba(30, 58, 95, 0.2);
+      box-shadow: none;
+    }
+    .table-scroll tbody td {
+      padding: 12px;
+      border-bottom: 1px solid rgba(30, 58, 95, 0.15);
+      color: #1e3a5f;
+      font-size: 13px;
+      box-shadow: none;
+    }
+    .table-scroll tbody tr:last-child td { border-bottom: none; }
+    .table-scroll tbody tr:hover { background: rgba(45, 90, 140, 0.08); }
+
+    .empty-state {
+      text-align: center;
+      color: rgba(30, 58, 95, 0.6);
+      padding: 24px 10px;
+      font-size: 13px;
+    }
+    .empty-state .icon {
+      font-size: 20px;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    /* ===== BADGE STATUS ===== */
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .badge.dipinjam { background: rgba(45, 90, 140, 0.15); color: #1e3a5f; }
+    .badge.telat { background: rgba(179, 53, 44, 0.15); color: #b3352c; }
+
+    /* ===== PAGINATION ===== */
+    .pagination {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 16px;
+    }
+    .pagination button,
+    .pagination span {
+      padding: 6px 10px;
+      border-radius: 4px;
+      border: 1px solid rgba(30, 58, 95, 0.2);
+      background: rgba(255, 255, 255, 0.7);
+      color: #1e3a5f;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .pagination button.active {
+      background: #2d5a8c;
+      color: #fff;
+      border-color: #2d5a8c;
+    }
+    .pagination button:hover:not(.active) { background: rgba(255, 255, 255, 0.9); }
+    .pagination span { cursor: default; padding: 6px 8px; }
+
+    /* ===== NAVBAR ===== */
+    .navbar {
+      background: rgba(30, 58, 95, 0.95);
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .navbar-title h1 { color: #fff; margin: 0; font-size: 18px; }
+    .navbar-title p { color: rgba(255, 255, 255, 0.8); margin: 4px 0 0; font-size: 12px; }
+    .navbar .menu a { color: rgba(255, 255, 255, 0.9); }
+    .navbar .menu a:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 768px) {
+      .container { grid-template-columns: 1fr; padding: 12px; gap: 12px; }
+
+      /* Tampilkan accordion header di mobile */
+      .sidebar-header { display: flex; }
+
+      /* Sidebar di mobile jadi full width di atas konten */
+      .sidebar {
+        position: static !important;
+        top: auto !important;
+        order: -1;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin-bottom: 8px;
+      }
+      .sidebar.hidden { display: none; }
+
+      .main-content { gap: 12px; }
+
+      .card { padding: 14px; border-radius: 10px; }
+      .sidebar .card { padding: 12px; }
+      .card h3 { font-size: 14px; }
+      .table-scroll thead th { padding: 6px; font-size: 10px; }
+      .table-scroll tbody td { padding: 6px; font-size: 10px; }
+      .navbar-title h1 { font-size: 14px; }
+      .navbar-title p { font-size: 10px; }
+      .navbar { padding: 8px 12px; }
+    }
+
+    @media (max-width: 480px) {
+      .container { padding: 8px; gap: 8px; }
+      .card { padding: 10px; }
+      .navbar-title h1 { font-size: 12px; }
+      .navbar-title p { font-size: 9px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-scroll">
+  <script>sptRequireAdminPage();</script>
+  <div class="navbar">
+     <div class="navbar-title">
+      <h1>📚 Sistem Informasi Perpustakaan Tunas Bangsa</h1>
+      <p class="navbar-subtitle">UPTD SPF SD Inpres Mariso 1</p>
+    </div>
+    <button class="navbar-toggle" onclick="document.getElementById('mainMenu').classList.toggle('open')" aria-label="Buka menu">☰</button>
+    <div class="menu" id="mainMenu">
+      <a href="index.html">Dashboard</a>
+      <a href="buku.html">Buku</a>
+      <a href="anggota.html">Anggota</a>
+      <a href="peminjaman.html">Peminjaman</a>
+      <a class="active" aria-current="page" href="pengembalian.html">Pengembalian</a>
+      <a href="kunjungan.html">Kunjungan</a>
+      <a href="rincian.html">Rincian</a>
+      <a href="laporan.html">Laporan</a>
+      <a href="javascript:void(0)" onclick="doLogout(); return false;">Keluar</a>
+    </div>
+  </div>
+
+  <div id="msgArea"></div>
+
+  <div class="container">
+    <!-- ===== SIDEBAR KIRI ===== -->
+    <div class="sidebar no-print" id="sidebarContent">
+      <!-- Accordion Header (Hanya tampil di mobile) -->
+      <div class="sidebar-header" id="sidebarHeader" onclick="toggleSidebarAccordion()">
+        <span>📷 Scan Pengembalian</span>
+        <span class="icon">▼</span>
+      </div>
+      <div class="card">
+        <h3 style="margin-bottom:14px;">Scan Kode Buku untuk Kembalikan</h3>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <input id="scanKodeKembali" placeholder="Arahkan scanner ke sini lalu scan..." onkeydown="handleScanKembali(event)" style="flex:1; min-width:100%;">
+          <button type="button" class="btn secondary" style="white-space:nowrap;" onclick="openScanKamera(prosesScanKembali)">📷 Scan Kamera</button>
+        </div>
+        <p style="font-size:13px; color:rgba(30,58,95,0.65); margin-top:8px;">Kalau anggota pinjam beberapa eksemplar judul yang sama, sistem akan tanya berapa yang mau dikembalikan sekaligus.</p>
+      </div>
+    </div>
+
+    <!-- ===== KONTEN UTAMA KANAN ===== -->
+    <div class="main-content">
+      <div class="card">
+        <h3 style="margin-bottom:14px;">Daftar Buku Sedang Dipinjam</h3>
+        <div class="table-scroll">
+        <table>
+          <thead>
+            <tr><th>ID Pinjam</th><th>Judul Buku</th><th>Peminjam</th><th>Kelas</th><th>Tgl Pinjam</th><th>Jatuh Tempo</th><th>Status</th><th>Aksi</th></tr>
+          </thead>
+          <tbody id="pinjamTableBody"></tbody>
+        </table>
+        </div>
+        <div id="pinjamPagination" class="pagination"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal input jumlah kembalikan -->
+  <div id="modalJumlahKembali" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.4); align-items:center; justify-content:center; z-index:999;">
+    <div class="card" style="width:340px;">
+      <h3 style="margin-bottom:10px;">Kembalikan Buku</h3>
+      <p id="jkJudulBuku" style="font-weight:600; margin-bottom:12px;"></p>
+      <div class="form-group" id="jkAnggotaGroup">
+        <label>Dikembalikan oleh</label>
+        <select id="jkAnggota" onchange="updateJkJumlahMax()"></select>
+      </div>
+      <p id="jkDeskripsi" style="font-size:13px; color:rgba(30,58,95,0.65); margin-bottom:10px;"></p>
+      <div class="form-group">
+        <label>Jumlah yang dikembalikan sekarang</label>
+        <input id="jkJumlah" type="number" min="1" onkeydown="if(event.key==='Enter'){event.preventDefault();konfirmasiKembaliBanyak();}">
+      </div>
+      <div style="display:flex; gap:8px; margin-top:10px;">
+        <button class="btn" onclick="konfirmasiKembaliBanyak()">Kembalikan</button>
+        <button class="btn secondary" onclick="closeModal('modalJumlahKembali')">Batal</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-footer no-print">
+    <span>Di Kembangkan Oleh : <strong>Ade Irwansyah</strong> &copy; 2026</span>
+  </div>
+
+  <script src="assets/config.js"></script>
+  <script src="assets/app.js"></script>
+  <script>
+    const SCRIPT_URL = '';
+
+    // ===== SESSION TOKEN =====
+    // Dikirim ke kembalikanBuku() dan kembalikanBanyakBuku() karena keduanya
+    // sekarang dijaga requireLogin() di server (menggantikan UserProperties).
+    const SESSION_TOKEN = '' || localStorage.getItem('spt_token') || '';
+    if (SESSION_TOKEN) localStorage.setItem('spt_token', SESSION_TOKEN);
+
+    // ===== ACCORDION SIDEBAR MOBILE =====
+    function toggleSidebarAccordion() {
+      const sidebar = document.getElementById('sidebarContent');
+      const header = document.getElementById('sidebarHeader');
+      sidebar.classList.toggle('hidden');
+      header.classList.toggle('collapsed');
+    }
+
+    // Auto hide sidebar di mobile pada awal load
+    window.addEventListener('load', function() {
+      if (window.innerWidth <= 768) {
+        const sidebar = document.getElementById('sidebarContent');
+        const header = document.getElementById('sidebarHeader');
+        sidebar.classList.add('hidden');
+        header.classList.add('collapsed');
+      }
+    });
+
+    // Handle window resize
+    window.addEventListener('resize', function() {
+      const sidebar = document.getElementById('sidebarContent');
+      const header = document.getElementById('sidebarHeader');
+      if (window.innerWidth > 768) {
+        sidebar.classList.remove('hidden');
+        header.classList.remove('collapsed');
+      } else {
+        sidebar.classList.add('hidden');
+        header.classList.add('collapsed');
+      }
+    });
+
+    let pinjamanGlobal = [];
+    window.onload = function () {
+      whenGSRReady(() => {
+        loadPeminjamanAktif();
+        document.getElementById('scanKodeKembali').focus();
+      });
+    };
+
+    function loadPeminjamanAktif() {
+      google.script.run.withSuccessHandler(renderPinjaman).getPeminjamanAktif();
+    }
+
+    // pinjamanGlobal tetap menyimpan SEMUA data (dipakai untuk cari saat scan / kembalikan).
+    // Yang ditampilkan di tabel dibagi per halaman (30 baris/halaman) oleh setupPagination.
+    function renderPinjaman(list) {
+      if (!list) { showResultModal('error', 'Ups!', 'Data peminjaman kosong/null dari server - cek fungsi getPeminjamanAktif di Code.gs'); list = []; }
+      pinjamanGlobal = list;
+      setupPagination(list, 30, renderPinjamanPage, 'pinjamPagination');
+    }
+
+    function renderPinjamanPage(pageItems) {
+      const today = new Date();
+      const body = document.getElementById('pinjamTableBody');
+      if (!pageItems.length) {
+        body.innerHTML = '<tr><td colspan="8"><div class="empty-state"><span class="icon">📭</span>Tidak ada buku yang sedang dipinjam</div></td></tr>';
+        return;
+      }
+      body.innerHTML = pageItems.map(p => {
+        const telat = new Date(p.Tgl_Kembali_Rencana) < today;
+        const badge = telat ? '<span class="badge telat">Terlambat</span>' : '<span class="badge dipinjam">Dipinjam</span>';
+        return `
+        <tr>
+          <td>${p.ID_Pinjam}</td><td>${p.Judul}</td><td>${p.NamaAnggota}</td><td>${p.KelasAnggota || '-'}</td>
+          <td>${formatTanggal(p.Tgl_Pinjam)}</td><td>${formatTanggal(p.Tgl_Kembali_Rencana)}</td>
+          <td>${badge}</td>
+          <td><button class="btn small" onclick="prosesKembali('${p.ID_Pinjam}')">Kembalikan</button></td>
+        </tr>`;
+      }).join('');
+    }
+
+    function handleScanKembali(event) {
+      if (event.key !== 'Enter') return;
+      event.preventDefault();
+      const kode = event.target.value.trim();
+      if (!kode) return;
+      const inputEl = event.target;
+      prosesScanKembali(kode, () => { inputEl.value = ''; inputEl.focus(); });
+    }
+
+    // Logika inti scan buku untuk dikembalikan, dipakai dari scanner fisik/ketik manual
+    // (lewat handleScanKembali) maupun dari scan kamera HP.
+    function prosesScanKembali(kode, afterDone) {
+      google.script.run
+        .withSuccessHandler(res => {
+          if (afterDone) afterDone();
+          if (!res.success) { showToast(res.message, 'error'); return; }
+          const buku = res.buku;
+
+          // Ambil semua peminjaman aktif untuk buku ini, dikelompokkan per anggota
+          const semuaPinjamBukuIni = pinjamanGlobal.filter(p => p.ID_Buku === buku.ID_Buku);
+          if (semuaPinjamBukuIni.length === 0) {
+            showToast(`"${buku.Judul}" tidak sedang dipinjam siapa pun`, 'error');
+            return;
+          }
+
+          const grup = {};
+          semuaPinjamBukuIni.forEach(p => {
+            if (!grup[p.ID_Anggota]) grup[p.ID_Anggota] = { nama: p.NamaAnggota, items: [] };
+            grup[p.ID_Anggota].items.push(p);
+          });
+          const idAnggotaList = Object.keys(grup);
+
+          // Kalau cuma 1 anggota & cuma 1 eksemplar -> langsung proses simpel, tidak perlu modal
+          if (idAnggotaList.length === 1 && grup[idAnggotaList[0]].items.length === 1) {
+            prosesKembali(grup[idAnggotaList[0]].items[0].ID_Pinjam);
+            return;
+          }
+
+          // Kalau lebih dari 1 anggota, atau 1 anggota tapi eksemplarnya banyak -> buka modal pilih
+          bukaModalKembali(buku, grup);
+        })
+        .withFailureHandler(err => {
+          if (afterDone) afterDone();
+          showToast('Gagal cari buku: ' + err.message, 'error');
+        })
+        .cariBukuByKode(kode);
+    }
+
+    let jkPendingIdBuku = null;
+    let jkPendingGrup = null;
+
+    function bukaModalKembali(buku, grup) {
+      jkPendingIdBuku = buku.ID_Buku;
+      jkPendingGrup = grup;
+      const idAnggotaList = Object.keys(grup);
+
+      document.getElementById('jkJudulBuku').textContent = buku.Judul;
+
+      const selectEl = document.getElementById('jkAnggota');
+      selectEl.innerHTML = idAnggotaList
+        .map(id => `<option value="${id}">${grup[id].nama} (${grup[id].items.length} eksemplar dipinjam)</option>`)
+        .join('');
+
+      document.getElementById('jkAnggotaGroup').style.display = idAnggotaList.length > 1 ? '' : 'none';
+
+      updateJkJumlahMax();
+      document.getElementById('modalJumlahKembali').style.display = 'flex';
+      setTimeout(() => { document.getElementById('jkJumlah').focus(); document.getElementById('jkJumlah').select(); }, 100);
+    }
+
+    function updateJkJumlahMax() {
+      const idAnggota = document.getElementById('jkAnggota').value;
+      const item = jkPendingGrup[idAnggota];
+      if (!item) return;
+      const jumlahField = document.getElementById('jkJumlah');
+      jumlahField.max = item.items.length;
+      jumlahField.value = item.items.length;
+      document.getElementById('jkDeskripsi').textContent = `${item.nama} sedang meminjam ${item.items.length} eksemplar buku ini.`;
+    }
+
+    function konfirmasiKembaliBanyak() {
+      if (!jkPendingGrup || !jkPendingIdBuku) return;
+      const idAnggota = document.getElementById('jkAnggota').value;
+      const item = jkPendingGrup[idAnggota];
+      const judul = document.getElementById('jkJudulBuku').textContent;
+      const namaAnggota = item.nama;
+      const maxJumlah = item.items.length;
+      const jumlah = parseInt(document.getElementById('jkJumlah').value, 10);
+
+      if (!jumlah || jumlah < 1) { showResultModal('error', 'Ups!', 'Jumlah tidak valid'); return; }
+      if (jumlah > maxJumlah) { showResultModal('error', 'Ups!', `Maksimal ${maxJumlah} eksemplar`); return; }
+
+      const idBuku = jkPendingIdBuku;
+      closeModal('modalJumlahKembali');
+      showProgressModal('Memproses pengembalian...');
+
+      google.script.run
+        .withSuccessHandler(res => {
+          hideProgressModal();
+          jkPendingGrup = null;
+          jkPendingIdBuku = null;
+          if (res.success) {
+            let msg = `${res.jumlahDikembalikan} buku "${judul}" dari ${namaAnggota} berhasil dikembalikan.`;
+            if (res.totalDenda > 0) msg += ` Total denda: ${formatRupiah(res.totalDenda)}`;
+            showResultModal('success', 'Berhasil!', msg);
+            loadPeminjamanAktif();
+            document.getElementById('scanKodeKembali').focus();
+          } else {
+            showResultModal('error', 'Ups!', res.message);
+          }
+        })
+        .withFailureHandler(err => {
+          hideProgressModal();
+          jkPendingGrup = null;
+          jkPendingIdBuku = null;
+          showResultModal('error', 'Ups!', 'Gagal kembalikan buku: ' + err.message);
+        })
+        .kembalikanBanyakBuku(idBuku, idAnggota, jumlah, SESSION_TOKEN);
+    }
+
+    function prosesKembali(idPinjam) {
+      const p = pinjamanGlobal.find(x => x.ID_Pinjam === idPinjam);
+      const detail = p ? `<br><strong>${p.Judul}</strong><br>Peminjam: ${p.NamaAnggota}` : '';
+      showConfirm('Proses pengembalian buku ini?' + detail, () => {
+        showProgressModal('Memproses pengembalian...');
+        google.script.run.withSuccessHandler(res => {
+          hideProgressModal();
+          if (res.success) {
+            let msg = 'Buku berhasil dikembalikan.';
+            if (res.denda > 0) {
+              msg += ' Terlambat ' + res.telat + ' hari, denda: ' + formatRupiah(res.denda);
+            }
+            showResultModal('success', 'Berhasil!', msg);
+            loadPeminjamanAktif();
+            document.getElementById('scanKodeKembali').focus();
+          } else {
+            showResultModal('error', 'Ups!', res.message);
+          }
+        }).withFailureHandler(err => {
+          hideProgressModal();
+          showResultModal('error', 'Ups!', 'Gagal: ' + err.message);
+        }).kembalikanBuku(idPinjam, SESSION_TOKEN);
+      });
+    }
+  </script>
+  </div>
+</body>
+</html>

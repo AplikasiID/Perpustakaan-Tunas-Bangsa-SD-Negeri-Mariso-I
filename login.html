@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <link rel="stylesheet" href="assets/style.css">
+  <style>
+    .login-devfooter {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(128,128,128,0.25);
+      text-align: center;
+      font-size: 12px;
+      opacity: 0.8;
+    }
+    .login-devfooter strong { font-weight: 700; }
+  </style>
+<script src="assets/config.js"></script>
+<script src="assets/app.js"></script>
+</head>
+<body>
+  <div class="login-wrapper">
+    <div class="login-split">
+
+      <div class="login-form-panel">
+        <div class="login-brand">
+          <div class="login-brand-icon">📚</div>
+          <div class="login-brand-name">Tunas Bangsa</div>
+        </div>
+
+        <h2>Selamat Datang<br>Kembali</h2>
+        <p class="login-subtitle">Masuk untuk mengelola perpustakaan sekolah</p>
+
+        <div id="msgArea"></div>
+
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" id="username" placeholder="Username">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <div style="position:relative;">
+            <input type="password" id="password" placeholder="Password" style="padding-right:64px;">
+            <span onclick="togglePassword(this)" style="position:absolute; right:13px; top:50%; transform:translateY(-50%); cursor:pointer; font-size:12.5px; font-weight:700; color:var(--blue-400); user-select:none;">Lihat</span>
+          </div>
+        </div>
+        <button class="btn" style="width:100%; margin-top:6px;" onclick="doLogin()">Masuk</button>
+
+        <p class="login-footnote">Lupa password? Hubungi admin perpustakaan.</p>
+        <div class="login-devfooter">Di Kembangkan Oleh : <strong>Ade Irwansyah</strong></div>
+      </div>
+
+      <div class="login-illus-panel">
+        <div class="cloud-blob" style="width:150px; height:150px; top:-30px; left:-30px;"></div>
+        <div class="cloud-blob" style="width:110px; height:110px; bottom:-20px; right:-20px;"></div>
+        <div class="cloud-blob" style="width:70px; height:70px; top:40%; right:10%; background:rgba(242,182,103,0.35);"></div>
+
+        <svg viewBox="0 0 320 380" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="160" cy="350" rx="120" ry="14" fill="rgba(6,15,31,0.18)"/>
+
+          <rect x="30" y="70" width="12" height="270" rx="4" fill="#7a4f2a"/>
+          <rect x="278" y="70" width="12" height="270" rx="4" fill="#7a4f2a"/>
+
+          <rect x="30" y="146" width="260" height="12" rx="3" fill="#9c6a38"/>
+          <rect x="30" y="230" width="260" height="12" rx="3" fill="#9c6a38"/>
+          <rect x="30" y="314" width="260" height="12" rx="3" fill="#9c6a38"/>
+
+          <g>
+            <rect x="46" y="86" width="20" height="60" rx="3" fill="#f2b667"/>
+            <rect x="68" y="76" width="18" height="70" rx="3" fill="#5b9bf0"/>
+            <rect x="88" y="94" width="16" height="52" rx="3" fill="#e2635a"/>
+            <rect x="106" y="80" width="20" height="66" rx="3" fill="#8fc1ff"/>
+            <rect x="128" y="90" width="16" height="56" rx="3" fill="#ffd8a3"/>
+            <rect x="146" y="72" width="18" height="74" rx="3" fill="#2f4f82"/>
+            <rect x="166" y="88" width="20" height="58" rx="3" fill="#f2b667"/>
+            <rect x="188" y="78" width="16" height="68" rx="3" fill="#5b9bf0"/>
+            <rect x="206" y="96" width="18" height="50" rx="3" fill="#ffd8a3"/>
+            <rect x="226" y="82" width="20" height="64" rx="3" fill="#e2635a"/>
+            <rect x="248" y="92" width="16" height="54" rx="3" fill="#8fc1ff"/>
+          </g>
+
+          <g>
+            <rect x="46" y="170" width="18" height="60" rx="3" fill="#8fc1ff"/>
+            <rect x="66" y="182" width="16" height="48" rx="3" fill="#f2b667"/>
+            <rect x="84" y="164" width="20" height="66" rx="3" fill="#e2635a"/>
+            <rect x="106" y="178" width="16" height="52" rx="3" fill="#2f4f82"/>
+            <rect x="124" y="168" width="18" height="62" rx="3" fill="#ffd8a3"/>
+            <rect x="144" y="184" width="16" height="46" rx="3" fill="#5b9bf0"/>
+            <rect x="162" y="172" width="20" height="58" rx="3" fill="#f2b667"/>
+            <rect x="184" y="180" width="16" height="50" rx="3" fill="#8fc1ff"/>
+            <rect x="202" y="166" width="18" height="64" rx="3" fill="#e2635a"/>
+            <rect x="222" y="176" width="16" height="54" rx="3" fill="#ffd8a3"/>
+            <rect x="240" y="186" width="20" height="44" rx="3" fill="#2f4f82"/>
+          </g>
+
+          <g>
+            <rect x="46" y="258" width="20" height="56" rx="3" fill="#e2635a"/>
+            <rect x="68" y="270" width="16" height="44" rx="3" fill="#8fc1ff"/>
+            <rect x="86" y="252" width="18" height="62" rx="3" fill="#f2b667"/>
+            <rect x="106" y="264" width="16" height="50" rx="3" fill="#5b9bf0"/>
+            <rect x="124" y="256" width="20" height="58" rx="3" fill="#ffd8a3"/>
+            <rect x="146" y="272" width="16" height="42" rx="3" fill="#2f4f82"/>
+            <rect x="164" y="260" width="18" height="54" rx="3" fill="#e2635a"/>
+            <rect x="184" y="250" width="20" height="64" rx="3" fill="#f2b667"/>
+            <rect x="206" y="266" width="16" height="48" rx="3" fill="#8fc1ff"/>
+            <rect x="224" y="258" width="18" height="56" rx="3" fill="#5b9bf0"/>
+            <rect x="244" y="268" width="16" height="46" rx="3" fill="#ffd8a3"/>
+          </g>
+
+          <g transform="translate(215,15) rotate(8)">
+            <ellipse cx="18" cy="46" rx="15" ry="4" fill="rgba(6,15,31,0.12)"/>
+            <path d="M0 40 Q0 10 18 8 Q36 10 36 40 Q18 34 0 40Z" fill="#fff" opacity="0.92"/>
+            <line x1="18" y1="9" x2="18" y2="38" stroke="#5b9bf0" stroke-width="1.5"/>
+          </g>
+        </svg>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    function togglePassword(btn) {
+      const input = document.getElementById('password');
+      if (input.type === 'password') {
+        input.type = 'text';
+        btn.textContent = 'Sembunyi';
+      } else {
+        input.type = 'password';
+        btn.textContent = 'Lihat';
+      }
+    }
+
+    function whenGSRReady(callback, attempt) {
+      attempt = attempt || 0;
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        callback();
+      } else if (attempt < 60) {
+        setTimeout(() => whenGSRReady(callback, attempt + 1), 300);
+      } else {
+        showMsg('Gagal terhubung ke server. Coba refresh halaman (F5).', 'error');
+      }
+    }
+
+    function doLogin() {
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value.trim();
+      if (!username || !password) {
+        showMsg('Username dan password wajib diisi', 'error');
+        return;
+      }
+      whenGSRReady(() => {
+        google.script.run
+          .withSuccessHandler(onLoginResult)
+          .withFailureHandler(err => showMsg(err.message, 'error'))
+          .login(username, password);
+      });
+    }
+
+    // Sesi sekarang disimpan sebagai token acak (bukan UserProperties, yang
+    // ternyata bisa "nyampur" antar pengunjung anonim). Token dari server
+    // disimpan di localStorage browser ini saja, lalu dibawa lewat parameter
+    // ?token= ke halaman berikutnya.
+    function onLoginResult(res) {
+      if (res.success) {
+        localStorage.setItem('spt_token', res.token);
+        window.top.location.href = 'index.html';
+      } else {
+        showMsg(res.message, 'error');
+      }
+    }
+
+    const SCRIPT_URL = '';
+
+    function showMsg(text, type) {
+      document.getElementById('msgArea').innerHTML =
+        '<div class="msg ' + type + '">' + text + '</div>';
+    }
+
+    document.getElementById('password').addEventListener('keydown', e => {
+      if (e.key === 'Enter') doLogin();
+    });
+  </script>
+</body>
+</html>
