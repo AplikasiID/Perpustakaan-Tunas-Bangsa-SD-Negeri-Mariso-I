@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    /* ==== Animasi popup & progress (khusus halaman Buku) ==== */
+    @keyframes progressIndeterminate {
+      0%   { transform: translateX(-100%); }
+      100% { transform: translateX(250%); }
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.4); opacity:0; }
+      70% { transform: scale(1.08); opacity:1; }
+      100% { transform: scale(1); }
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .popup-overlay {
+      display:none; position:fixed; inset:0;
+      background:rgba(6,15,31,0.5);
+      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+      align-items:center; justify-content:center; z-index:999; padding:16px;
+    }
+    .popup-card {
+      position:relative; width:300px; max-width:100%;
+      background:#ffffff; border-radius:26px;
+      padding:36px 26px 28px; text-align:center;
+      box-shadow:0 24px 60px rgba(6,15,31,0.35);
+    }
+    .popup-icon-wrap {
+      width:68px; height:68px; border-radius:50%; margin:0 auto 20px;
+      display:flex; align-items:center; justify-content:center;
+      border:2.5px solid transparent; background:#fff;
+    }
+    .popup-icon-wrap.sukses { border-color:#22c55e; }
+    .popup-icon-wrap.gagal { border-color:#f87171; }
+    .popup-icon-wrap.proses { border:none; }
+    .popup-check { animation: popIn .4s ease; }
+    .popup-spinner {
+      width:28px; height:28px; border-radius:50%;
+      border:3px solid rgba(91,155,240,0.25); border-top-color: var(--blue-400);
+      animation: spin .8s linear infinite;
+    }
+    .popup-title { margin:0 0 8px; font-size:18px; font-weight:800; color:var(--ink); }
+    .popup-subtitle { margin:0 0 24px; font-size:13.5px; color:var(--ink-soft); line-height:1.45; }
+    .popup-btn {
+      display:inline-block; min-width:120px;
+      padding:11px 34px; border:none; border-radius:999px;
+      background:linear-gradient(135deg, var(--blue-400), var(--indigo-600));
+      color:#fff; font-family:inherit;
+      font-size:14.5px; font-weight:700; cursor:pointer;
+      box-shadow:0 6px 16px rgba(47,79,130,0.35);
+      transition: filter .15s ease, transform .12s ease;
+    }
+    .popup-btn:hover { filter:brightness(1.1); }
+    .popup-btn:active { transform:scale(0.97); }
+
+    .progress-track {
+      background: rgba(13, 34, 63, 0.08);
+      border-radius:8px; overflow:hidden; height:12px;
+      margin-bottom:10px; position:relative;
+    }
+    .progress-fill {
+      background: linear-gradient(135deg, var(--blue-400), var(--indigo-600));
+      height:100%; width:0%;
+      transition:width 0.25s ease; border-radius:8px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.3);
+    }
+    .progress-fill.indeterminate {
+      width:40% !important;
+      animation: progressIndeterminate 1.1s ease-in-out infinite;
+    }
+    .progress-list {
+      max-height:110px; overflow-y:auto; text-align:left; font-size:12.5px;
+      color:var(--ink-soft); margin-top:12px;
+      border-top:1px solid rgba(13,34,63,0.08); padding-top:8px;
+    }
+    .progress-list div { padding:2px 0; }
+    .progress-list .ok { color:var(--success); }
+    .progress-list .fail { color:var(--danger); }
+
+    /* ==== Paginasi katalog buku ==== */
+    .pg-wrap {
+      display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between;
+      gap:10px; margin-top:14px;
+    }
+    .pg-info { font-size:12.5px; color:var(--ink-soft); font-weight:600; }
+    .pg-controls { display:flex; align-items:center; gap:4px; flex-wrap:wrap; }
+    .pg-btn {
+      min-width:32px; height:32px; padding:0 8px; border-radius:9px;
+      border:1px solid var(--glass-border-soft); background:rgba(255,255,255,0.5);
+      color:var(--ink-soft); font-family:inherit; font-weight:700; font-size:13px;
+      cursor:pointer; transition:background .15s ease, color .15s ease;
+    }
+    .pg-btn:hover:not(:disabled) { background:rgba(91,155,240,0.2); }
+    .pg-btn.active {
+      background:linear-gradient(135deg, var(--blue-400), var(--indigo-600));
+      color:#fff; border-color:transparent;
+    }
+    .pg-btn:disabled { opacity:.4; cursor:not-allowed; }
+    .pg-dots { padding:0 4px; color:var(--ink-faint); font-size:13px; }
+  </style>
+</head>
+<body>
+  <div class="navbar">
+    <div class="navbar-title">
+      <h1>📚 Sistem Informasi Perpustakaan Tunas Bangsa</h1>
+      <p class="navbar-subtitle">UPTD SPF SD Inpres Mariso 1</p>
+    </div>
+    <button class="navbar-toggle" onclick="document.getElementById('mainMenu').classList.toggle('open')" aria-label="Buka menu">☰</button>
+    <div class="menu" id="mainMenu">
+      <a href="index.html">Dashboard</a>
+      <a class="active" aria-current="page" href="buku.html">Buku</a>
+      <a href="anggota.html">Anggota</a>
+      <a href="peminjaman.html">Peminjaman</a>
+      <a href="pengembalian.html">Pengembalian</a>
+      <a href="kunjungan.html">Kunjungan</a>
+      <a href="rincian.html">Rincian</a>
+      <a href="laporan.html">Laporan</a>
+      <a href="javascript:void(0)" onclick="doLogout(); return false;">Keluar</a>
+    </div>
+  </div>
+
+  <div class="container">
+    <div id="msgArea"></div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3>Katalog Buku</h3>
+        <div style="display:flex; gap:8px;">
+          <button class="btn" onclick="openTambahBuku()">+ Tambah Buku</button>
+          <button class="btn danger" onclick="hapusSemuaBukuKlik()">Hapus Semua</button>
+        </div>
+      </div>
+      <input type="text" class="search-box" placeholder="Cari judul/pengarang/kategori..." onkeyup="filterBuku(this.value)">
+      <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th>ID</th><th>Kode Buku</th><th>Judul</th><th>Pengarang</th><th>Kategori</th><th>Stok</th><th>Tersedia</th><th>Aksi</th></tr>
+        </thead>
+        <tbody id="bukuTableBody"></tbody>
+      </table>
+      </div>
+      <div id="bukuPaginasi" class="pg-wrap"></div>
+    </div>
+  </div>
+
+  <div id="modalBuku" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.4); align-items:center; justify-content:center;">
+    <div class="card" style="width:360px;">
+      <h3 style="margin-bottom:14px;" id="modalBukuTitle">Tambah Buku</h3>
+      <input type="hidden" id="f_edit_id">
+      <div class="form-group">
+        <label>Scan Barcode / ISBN <span style="font-weight:normal; color:#888;">(kode ini akan disimpan untuk scan pinjam/kembali nanti)</span></label>
+        <div style="display:flex; gap:8px;">
+          <input id="f_isbn" placeholder="Arahkan scanner ke sini lalu scan..." onkeydown="handleIsbnScan(event)" style="flex:1;">
+          <button type="button" class="btn secondary" style="white-space:nowrap;" onclick="openScanKamera(prosesKodeBuku)">Scan Kamera</button>
+        </div>
+      </div>
+      <div class="form-group"><label>Judul</label><input id="f_judul"></div>
+      <div class="form-row">
+        <div class="form-group"><label>Pengarang</label><input id="f_pengarang"></div>
+        <div class="form-group"><label>Penerbit</label><input id="f_penerbit"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Tahun</label><input id="f_tahun" type="number"></div>
+        <div class="form-group"><label>Stok</label><input id="f_stok" type="number" value="1"></div>
+      </div>
+      <div class="form-group"><label>Kategori</label><input id="f_kategori"></div>
+      <div style="display:flex; gap:8px; margin-top:10px;">
+        <button class="btn" onclick="simpanBuku()">Simpan</button>
+        <button class="btn secondary" onclick="closeModal('modalBuku')">Batal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== POPUP PROGRESS ===== -->
+  <div id="modalProgress" class="popup-overlay">
+    <div class="popup-card">
+      <div class="popup-icon-wrap proses">
+        <div class="popup-spinner"></div>
+      </div>
+      <h3 class="popup-title" id="progressTitle">Memproses...</h3>
+      <p class="popup-subtitle" id="progressText" style="margin-bottom:10px;">0 dari 0</p>
+      <div class="progress-track">
+        <div id="progressBarFill" class="progress-fill"></div>
+      </div>
+      <div id="progressLog" class="progress-list"></div>
+    </div>
+  </div>
+
+  <!-- ===== POPUP SUKSES ===== -->
+  <div id="modalSukses" class="popup-overlay">
+    <div class="popup-card">
+      <div class="popup-icon-wrap sukses">
+        <svg class="popup-check" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 12 9 17 20 6"></polyline></svg>
+      </div>
+      <h3 class="popup-title" id="suksesTitle">Berhasil!</h3>
+      <p class="popup-subtitle" id="suksesText"></p>
+      <button class="popup-btn" onclick="closeModal('modalSukses')">Oke</button>
+    </div>
+  </div>
+
+  <!-- ===== POPUP GAGAL ===== -->
+  <div id="modalGagal" class="popup-overlay">
+    <div class="popup-card">
+      <div class="popup-icon-wrap gagal">
+        <svg class="popup-check" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="6" x2="18" y2="18"></line><line x1="18" y1="6" x2="6" y2="18"></line></svg>
+      </div>
+      <h3 class="popup-title" id="gagalTitle">Ups!</h3>
+      <p class="popup-subtitle" id="gagalText"></p>
+      <button class="popup-btn" onclick="closeModal('modalGagal')">Oke</button>
+    </div>
+  </div>
+
+  <div class="app-footer no-print">
+    <span>Di Kembangkan Oleh : <strong>Ade Irwansyah</strong> &copy; 2026</span>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+  <script>
+  var SCRIPT_URL = '';
+  var SESSION_TOKEN = localStorage.getItem('spt_token') || '';
+    var dataBukuGlobal = [];
+
+    window.onload = function () {
+      whenGSRReady(function () {
+        loadBuku();
+      });
+    };
+
+    // ===== Modal Progress & Sukses/Gagal (khusus halaman ini) =====
+    function showProgress(title, total) {
+      document.getElementById('progressTitle').textContent = title;
+      var fill = document.getElementById('progressBarFill');
+      fill.classList.remove('indeterminate');
+      fill.style.width = '0%';
+      document.getElementById('progressText').textContent = '0 dari ' + total;
+      document.getElementById('progressLog').innerHTML = '';
+      document.getElementById('modalProgress').style.display = 'flex';
+    }
+
+    function updateProgress(current, total, logLine) {
+      var pct = total ? Math.round((current / total) * 100) : 0;
+      document.getElementById('progressBarFill').style.width = pct + '%';
+      document.getElementById('progressText').textContent = current + ' dari ' + total;
+      if (logLine) {
+        var log = document.getElementById('progressLog');
+        var div = document.createElement('div');
+        div.className = logLine.ok ? 'ok' : 'fail';
+        div.textContent = (logLine.ok ? '✔ ' : '✘ ') + logLine.text;
+        log.appendChild(div);
+        log.scrollTop = log.scrollHeight;
+      }
+    }
+
+    function showLoading(title) {
+      document.getElementById('progressTitle').textContent = title || 'Memproses...';
+      var fill = document.getElementById('progressBarFill');
+      fill.classList.add('indeterminate');
+      document.getElementById('progressText').textContent = 'Mohon tunggu...';
+      document.getElementById('progressLog').innerHTML = '';
+      document.getElementById('modalProgress').style.display = 'flex';
+    }
+
+    function hideProgress() {
+      document.getElementById('modalProgress').style.display = 'none';
+      document.getElementById('progressBarFill').classList.remove('indeterminate');
+    }
+
+    function showSukses(title, text) {
+      document.getElementById('suksesTitle').textContent = title;
+      var textEl = document.getElementById('suksesText');
+      textEl.textContent = text || '';
+      textEl.style.display = text ? 'block' : 'none';
+      document.getElementById('modalSukses').style.display = 'flex';
+    }
+
+    function showGagal(title, text) {
+      document.getElementById('gagalTitle').textContent = title;
+      var textEl = document.getElementById('gagalText');
+      textEl.textContent = text || '';
+      textEl.style.display = text ? 'block' : 'none';
+      document.getElementById('modalGagal').style.display = 'flex';
+    }
+
+    function loadBuku() {
+      google.script.run
+        .withSuccessHandler(renderBuku)
+        .withFailureHandler(function (err) { showGagal('Gagal Memuat Buku', 'Gagal load data buku: ' + err.message); })
+        .getAllBuku();
+    }
+
+    function renderBuku(list) {
+      if (!list) { showGagal('Data Tidak Ditemukan', 'Data buku kosong/null dari server.'); list = []; }
+      dataBukuGlobal = list;
+      renderBukuFiltered(list);
+    }
+
+    function filterBuku(keyword) {
+      keyword = keyword.toLowerCase();
+      var filtered = dataBukuGlobal.filter(function (b) {
+        return (b.Judul + b.Pengarang + b.Kategori).toLowerCase().indexOf(keyword) !== -1;
+      });
+      renderBukuFiltered(filtered);
+    }
+
+    var BUKU_PER_HALAMAN = 10;
+    var bukuHalamanAktif = 1;
+    var bukuListAktif = [];
+
+    function renderBukuFiltered(list) {
+      bukuListAktif = list;
+      bukuHalamanAktif = 1;
+      renderBukuHalaman();
+    }
+
+    function renderBukuHalaman() {
+      var totalItem = bukuListAktif.length;
+      var totalHalaman = Math.max(1, Math.ceil(totalItem / BUKU_PER_HALAMAN));
+      if (bukuHalamanAktif > totalHalaman) bukuHalamanAktif = totalHalaman;
+      if (bukuHalamanAktif < 1) bukuHalamanAktif = 1;
+
+      var awal = (bukuHalamanAktif - 1) * BUKU_PER_HALAMAN;
+      var akhir = Math.min(awal + BUKU_PER_HALAMAN, totalItem);
+      var slice = bukuListAktif.slice(awal, akhir);
+
+      var body = document.getElementById('bukuTableBody');
+      var html = '';
+      for (var i = 0; i < slice.length; i++) {
+        var b = slice[i];
+        var judulAman = String(b.Judul || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        html += '<tr>' +
+          '<td>' + b.ID_Buku + '</td><td>' + (b.Kode_Buku || '-') + '</td><td>' + judulAman + '</td><td>' + b.Pengarang + '</td>' +
+          '<td>' + b.Kategori + '</td><td>' + b.Stok + '</td><td>' + b.Stok_Tersedia + '</td>' +
+          '<td>' +
+            '<button class="btn small" onclick="openEditBuku(\'' + b.ID_Buku + '\')">Edit</button> ' +
+            '<button class="btn small danger" title="Hapus buku ini saja" onclick="hapusBukuKlik(\'' + b.ID_Buku + '\')">Hapus</button>' +
+          '</td>' +
+        '</tr>';
+      }
+      body.innerHTML = html || '<tr><td colspan="8" style="text-align:center; color:var(--ink-faint);">Tidak ada buku yang cocok</td></tr>';
+
+      renderBukuPaginasi(totalItem, totalHalaman, awal, akhir);
+    }
+
+    function renderBukuPaginasi(totalItem, totalHalaman, awal, akhir) {
+      var el = document.getElementById('bukuPaginasi');
+      if (!totalItem) { el.innerHTML = ''; return; }
+
+      var info = 'Menampilkan ' + (awal + 1) + '-' + akhir + ' dari ' + totalItem + ' buku';
+      var html = '<div class="pg-info">' + info + '</div><div class="pg-controls">';
+
+      html += '<button class="pg-btn" ' + (bukuHalamanAktif <= 1 ? 'disabled' : '') +
+        ' onclick="gantiHalamanBuku(' + (bukuHalamanAktif - 1) + ')" title="Sebelumnya">‹</button>';
+
+      var maxTombol = 5;
+      var startPg = Math.max(1, bukuHalamanAktif - 2);
+      var endPg = Math.min(totalHalaman, startPg + maxTombol - 1);
+      startPg = Math.max(1, endPg - maxTombol + 1);
+
+      if (startPg > 1) {
+        html += '<button class="pg-btn" onclick="gantiHalamanBuku(1)">1</button>';
+        if (startPg > 2) html += '<span class="pg-dots">…</span>';
+      }
+      for (var p = startPg; p <= endPg; p++) {
+        html += '<button class="pg-btn' + (p === bukuHalamanAktif ? ' active' : '') + '" onclick="gantiHalamanBuku(' + p + ')">' + p + '</button>';
+      }
+      if (endPg < totalHalaman) {
+        if (endPg < totalHalaman - 1) html += '<span class="pg-dots">…</span>';
+        html += '<button class="pg-btn" onclick="gantiHalamanBuku(' + totalHalaman + ')">' + totalHalaman + '</button>';
+      }
+
+      html += '<button class="pg-btn" ' + (bukuHalamanAktif >= totalHalaman ? 'disabled' : '') +
+        ' onclick="gantiHalamanBuku(' + (bukuHalamanAktif + 1) + ')" title="Selanjutnya">›</button>';
+      html += '</div>';
+
+      el.innerHTML = html;
+    }
+
+    function gantiHalamanBuku(halaman) {
+      var totalHalaman = Math.max(1, Math.ceil(bukuListAktif.length / BUKU_PER_HALAMAN));
+      if (halaman < 1 || halaman > totalHalaman) return;
+      bukuHalamanAktif = halaman;
+      renderBukuHalaman();
+    }
+
+    function hapusBukuKlik(id) {
+      var b = dataBukuGlobal.find(function (x) { return x.ID_Buku === id; });
+      var judul = b ? b.Judul : '';
+      var teks = judul ? ('Hapus buku "' + judul + '" ini saja?') : 'Hapus buku ini saja?';
+      showConfirm(teks, function () {
+        showLoading('Menghapus buku...');
+        google.script.run
+          .withSuccessHandler(function (res) {
+            hideProgress();
+            if (res.success) { showSukses('Buku Dihapus', 'Buku berhasil dihapus dari katalog.'); loadBuku(); }
+            else showGagal('Gagal Menghapus Buku', res.message || 'Buku gagal dihapus.');
+          })
+          .withFailureHandler(function (err) { hideProgress(); showGagal('Gagal Menghapus Buku', 'Gagal hapus buku: ' + err.message); })
+          .hapusBuku(id, SESSION_TOKEN);
+      });
+    }
+
+    function hapusSemuaBukuKlik() {
+      if (!dataBukuGlobal.length) { showGagal('Tidak Ada Data', 'Tidak ada buku untuk dihapus.'); return; }
+      showConfirm('Hapus SEMUA buku (' + dataBukuGlobal.length + ' judul)? Tindakan ini tidak bisa dibatalkan.', function () {
+        showLoading('Menghapus semua buku (' + dataBukuGlobal.length + ' judul)...');
+        google.script.run
+          .withSuccessHandler(function (res) {
+            hideProgress();
+            loadBuku();
+            if (res.dilewati && res.dilewati.length) {
+              showGagal('Sebagian Buku Dilewati', res.jumlahDihapus + ' buku dihapus. ' + res.dilewati.length + ' buku dilewati karena sedang dipinjam: ' + res.dilewati.join(', '));
+            } else {
+              showSukses('Berhasil Dihapus', res.jumlahDihapus + ' buku berhasil dihapus');
+            }
+          })
+          .withFailureHandler(function (err) { hideProgress(); showGagal('Gagal Menghapus Buku', 'Gagal hapus semua buku: ' + err.message); })
+          .hapusSemuaBuku(SESSION_TOKEN);
+      });
+    }
+
+    function openTambahBuku() {
+      document.getElementById('modalBukuTitle').textContent = 'Tambah Buku';
+      document.getElementById('f_edit_id').value = '';
+      document.getElementById('f_isbn').value = '';
+      document.getElementById('f_judul').value = '';
+      document.getElementById('f_pengarang').value = '';
+      document.getElementById('f_penerbit').value = '';
+      document.getElementById('f_tahun').value = '';
+      document.getElementById('f_stok').value = 1;
+      document.getElementById('f_kategori').value = '';
+      document.getElementById('modalBuku').style.display = 'flex';
+      setTimeout(function () { document.getElementById('f_isbn').focus(); }, 100);
+    }
+
+    function isFormatIsbnValid(code) {
+      var cleaned = code.replace(/[^0-9Xx]/g, '');
+      return cleaned.length === 10 || cleaned.length === 13;
+    }
+
+    function handleIsbnScan(event) {
+      if (event.key !== 'Enter') return;
+      event.preventDefault();
+      var kode = event.target.value.trim();
+      if (!kode) return;
+      prosesKodeBuku(kode);
+    }
+
+    function prosesKodeBuku(kode) {
+      document.getElementById('f_isbn').value = kode;
+      showToast('Mengecek kode ' + kode + '...');
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (res.success) {
+            isiFormDariBukuTerdaftar(res.buku);
+            return;
+          }
+          if (isFormatIsbnValid(kode)) {
+            cariISBNkeGoogleBooks(kode);
+          } else {
+            isiFormManual(kode, 'Kode lokal "' + kode + '" belum pernah terdaftar. Isi Judul & data lain secara manual (cukup sekali saja, setelah ini kode akan otomatis dikenali).');
+          }
+        })
+        .withFailureHandler(function (err) { showGagal('Gagal Memeriksa Kode', 'Gagal cek kode buku: ' + err.message); })
+        .cariBukuByKode(kode);
+    }
+
+    function isiFormDariBukuTerdaftar(b) {
+      document.getElementById('modalBukuTitle').textContent = 'Edit Buku (kode sudah terdaftar)';
+      document.getElementById('f_edit_id').value = b.ID_Buku;
+      document.getElementById('f_isbn').value = b.Kode_Buku || '';
+      document.getElementById('f_judul').value = b.Judul || '';
+      document.getElementById('f_pengarang').value = b.Pengarang || '';
+      document.getElementById('f_penerbit').value = b.Penerbit || '';
+      document.getElementById('f_tahun').value = b.Tahun || '';
+      document.getElementById('f_kategori').value = b.Kategori || '';
+      document.getElementById('f_stok').value = b.Stok || 1;
+      showToast('Kode sudah terdaftar: "' + b.Judul + '". Data diisi otomatis, ubah Stok kalau mau menambah eksemplar.');
+    }
+
+    function cariISBNkeGoogleBooks(isbn) {
+      showToast('Mencari data buku untuk ISBN ' + isbn + ' di Google Books...');
+      fetch('https://www.googleapis.com/books/v1/volumes?q=isbn:' + encodeURIComponent(isbn))
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+          if (!data.items || !data.items.length) {
+            isiFormManual(isbn, 'ISBN tidak ditemukan di Google Books, form tetap terisi kode ISBN-nya, tinggal ketik untuk isi Judul');
+            return;
+          }
+          var info = data.items[0].volumeInfo;
+          document.getElementById('f_judul').value = info.title || '';
+          document.getElementById('f_pengarang').value = (info.authors || []).join(', ');
+          document.getElementById('f_penerbit').value = info.publisher || '';
+          document.getElementById('f_tahun').value = (info.publishedDate || '').substring(0, 4);
+          showToast('Data buku ditemukan, cek lagi lalu isi Stok & Kategori');
+          document.getElementById('f_kategori').focus();
+        })
+        .catch(function () {
+          isiFormManual(isbn, 'Gagal mengambil data ISBN (cek koneksi), form tetap terisi kode ISBN-nya, tinggal ketik untuk isi Judul');
+        });
+    }
+
+    function isiFormManual(isbn, pesan) {
+      var judulField = document.getElementById('f_judul');
+      judulField.value = 'ISBN ' + isbn;
+      showToast(pesan, 'error');
+      judulField.focus();
+      judulField.select();
+    }
+
+    function openEditBuku(id) {
+      var b = dataBukuGlobal.find(function (x) { return x.ID_Buku === id; });
+      if (!b) { showGagal('Data Tidak Ditemukan', 'Data buku tidak ditemukan.'); return; }
+      document.getElementById('modalBukuTitle').textContent = 'Edit Buku';
+      document.getElementById('f_edit_id').value = b.ID_Buku;
+      document.getElementById('f_isbn').value = b.Kode_Buku || '';
+      document.getElementById('f_judul').value = b.Judul || '';
+      document.getElementById('f_pengarang').value = b.Pengarang || '';
+      document.getElementById('f_penerbit').value = b.Penerbit || '';
+      document.getElementById('f_tahun').value = b.Tahun || '';
+      document.getElementById('f_stok').value = b.Stok || 1;
+      document.getElementById('f_kategori').value = b.Kategori || '';
+      document.getElementById('modalBuku').style.display = 'flex';
+    }
+
+    function simpanBuku() {
+      var editId = document.getElementById('f_edit_id').value;
+      var data = {
+        judul: document.getElementById('f_judul').value,
+        pengarang: document.getElementById('f_pengarang').value,
+        penerbit: document.getElementById('f_penerbit').value,
+        tahun: document.getElementById('f_tahun').value,
+        kategori: document.getElementById('f_kategori').value,
+        stok: document.getElementById('f_stok').value || 1,
+        kodeBuku: document.getElementById('f_isbn').value.trim()
+      };
+      if (!data.judul) { showGagal('Judul Wajib Diisi', 'Silakan isi judul buku terlebih dahulu.'); return; }
+
+      if (editId) {
+        google.script.run
+          .withSuccessHandler(function (res) {
+            if (res && res.success === false) { showGagal('Gagal Memperbarui Buku', res.message || 'Buku gagal diperbarui.'); return; }
+            closeModal('modalBuku'); showSukses('Buku Diperbarui', 'Data buku berhasil diperbarui.'); loadBuku();
+          })
+          .withFailureHandler(function (err) { showGagal('Gagal Memperbarui Buku', 'Gagal update buku: ' + err.message); })
+          .editBuku(editId, data, SESSION_TOKEN);
+      } else {
+        google.script.run
+          .withSuccessHandler(function () {
+            closeModal('modalBuku'); showSukses('Buku Ditambahkan', 'Buku baru berhasil ditambahkan ke katalog.'); loadBuku();
+          })
+          .withFailureHandler(function (err) { showGagal('Gagal Menambah Buku', 'Gagal tambah buku: ' + err.message); })
+          .tambahBuku(data, SESSION_TOKEN);
+      }
+    }
+  </script>
+</body>
+</html>

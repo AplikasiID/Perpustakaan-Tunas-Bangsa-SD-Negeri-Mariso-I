@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    /* ===== OVERRIDE WARNA BACKGROUND UTAMA (selaras dengan Rincian) ===== */
+    /* ===== WRAPPER SCROLL SENDIRI (FIX SIDEBAR STICKY DI GOOGLE APPS SCRIPT) ===== */
+    html, body {
+      height: 100%;
+      margin: 0;
+    }
+    body {
+      background: linear-gradient(135deg, #1e3a5f 0%, #2d5a8c 100%);
+      min-height: 100vh;
+      overflow: hidden;
+    }
+    .app-scroll {
+      height: 100vh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .container {
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 20px;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 1024px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        position: sticky;
+        top: 80px;
+        z-index: 10;
+      }
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      height: fit-content;
+      position: sticky;
+      top: 84px;
+    }
+
+    .main-content {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* ===== CARD ===== */
+    .card {
+      background: rgba(173, 200, 230, 0.95);
+      border: none;
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+      color: #1e3a5f;
+    }
+
+    .card h3 {
+      color: #1e3a5f;
+      font-weight: 700;
+    }
+
+    .sidebar .card {
+      padding: 16px;
+    }
+
+    .sidebar .card h3 {
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+
+    /* ===== SIDEBAR FORM OVERRIDES ===== */
+    .sidebar .form-group label {
+      font-size: 11px;
+      margin-bottom: 4px;
+    }
+
+    .sidebar .scan-row {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+    }
+
+    .sidebar .scan-row .form-group {
+      flex: none !important;
+      min-width: 0 !important;
+    }
+
+    .sidebar .form-row {
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .sidebar .btn:not(.small):not(.secondary) {
+      width: 100%;
+      display: block;
+      padding: 8px 12px;
+      font-size: 12px;
+    }
+
+    .sidebar .btn.secondary {
+      width: 100%;
+      display: block;
+      text-align: center;
+    }
+
+    /* ===== ACCORDION HEADER (sidebar mobile) ===== */
+    .sidebar-header {
+      display: none;
+      background: #2d5a8c;
+      color: #fff;
+      padding: 12px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+      margin-bottom: 12px;
+      transition: all 0.3s ease;
+      user-select: none;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    }
+
+    .sidebar-header:hover {
+      background: #1e3a5f;
+    }
+
+    .sidebar-header .icon {
+      font-size: 14px;
+      transition: transform 0.3s ease;
+      margin-left: 8px;
+    }
+
+    .sidebar-header.collapsed .icon {
+      transform: rotate(180deg);
+    }
+
+    .sidebar {
+      transition: all 0.3s ease;
+      max-height: 1000px;
+      opacity: 1;
+      overflow: hidden;
+    }
+
+    .sidebar.hidden {
+      display: flex !important;
+      max-height: 0;
+      opacity: 0;
+      margin-bottom: 0 !important;
+      padding: 0 !important;
+      gap: 0 !important;
+    }
+
+    /* ===== FORM ===== */
+    .form-group label {
+      color: #1e3a5f;
+      font-weight: 600;
+      font-size: 13px;
+      margin-bottom: 6px;
+    }
+
+    .form-group input[type="text"],
+    .form-group input[type="number"],
+    .form-group select,
+    .searchable-select input[type="text"],
+    #scanBarcodeInput {
+      padding: 8px 12px;
+      border: 1px solid rgba(30, 58, 95, 0.3);
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.85);
+      color: #1e3a5f;
+      font-size: 13px;
+    }
+
+    .searchable-select input[type="text"] {
+      font-size: 12px;
+      padding: 6px 10px;
+    }
+
+    .form-group input:focus,
+    .searchable-select input[type="text"]:focus,
+    #scanBarcodeInput:focus {
+      outline: none;
+      border-color: #2d5a8c;
+      box-shadow: 0 0 0 3px rgba(45, 90, 140, 0.1);
+    }
+
+    #scanBarcodeInput {
+      border-color: #2d5a8c !important;
+    }
+
+    .scan-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: flex-end;
+    }
+    .scan-row .form-group { margin-bottom: 0; }
+    .scan-hint {
+      font-size: 12px;
+      color: rgba(30, 58, 95, 0.65);
+      margin-top: 6px;
+    }
+
+    .ss-dropdown {
+      background: rgba(255, 255, 255, 0.97);
+      border: 1px solid rgba(30, 58, 95, 0.2);
+      color: #1e3a5f;
+      font-size: 11px;
+    }
+    
+    .ss-dropdown div {
+      padding: 6px 8px;
+      line-height: 1.3;
+    }
+    
+    .ss-dropdown div:hover {
+      background: rgba(45, 90, 140, 0.08);
+    }
+
+    /* ===== BUTTONS ===== */
+    .btn:not(.small):not(.secondary) {
+      background: #2d5a8c;
+      color: #fff;
+      border: none;
+      padding: 10px 24px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .btn:not(.small):not(.secondary):hover {
+      background: #1e3a5f;
+      box-shadow: 0 4px 12px rgba(30, 58, 95, 0.3);
+    }
+
+    .btn.secondary {
+      background: rgba(255, 255, 255, 0.7);
+      color: #1e3a5f;
+      border: 1px solid rgba(30, 58, 95, 0.2);
+      padding: 10px 24px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .btn.secondary:hover { background: rgba(255, 255, 255, 0.9); }
+
+    .btn.small {
+      background: rgba(255, 255, 255, 0.75);
+      color: #1e3a5f;
+      border: 1px solid rgba(30, 58, 95, 0.2);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .btn.small:hover { background: rgba(255, 255, 255, 0.95); }
+
+    .btn.small.danger {
+      background: #b3352c;
+      color: #fff;
+      border: none;
+    }
+    .btn.small.danger:hover { background: #8a281f; }
+
+    /* ===== TABLE ===== */
+    .table-scroll {
+      overflow: hidden;
+      overflow-x: auto;
+      border-radius: 8px;
+      border: 1px solid rgba(30, 58, 95, 0.1);
+    }
+    .table-scroll table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      background: rgba(255, 255, 255, 0.6);
+      box-shadow: none;
+      margin: 0;
+    }
+    .table-scroll thead,
+    .table-scroll tbody,
+    .table-scroll tr {
+      background: transparent;
+      box-shadow: none;
+    }
+    .table-scroll thead {
+      background: rgba(45, 90, 140, 0.2);
+    }
+    .table-scroll thead th {
+      padding: 12px;
+      text-align: left;
+      color: #1e3a5f;
+      font-weight: 700;
+      font-size: 12px;
+      border-bottom: 1px solid rgba(30, 58, 95, 0.2);
+      box-shadow: none;
+    }
+    .table-scroll tbody td {
+      padding: 12px;
+      border-bottom: 1px solid rgba(30, 58, 95, 0.15);
+      color: #1e3a5f;
+      font-size: 13px;
+      box-shadow: none;
+    }
+    .table-scroll tbody tr:last-child td { border-bottom: none; }
+    .table-scroll tbody tr:hover { background: rgba(45, 90, 140, 0.08); }
+
+    .empty-state {
+      text-align: center;
+      color: rgba(30, 58, 95, 0.6);
+      padding: 24px 10px;
+      font-size: 13px;
+    }
+    .empty-state .icon {
+      font-size: 20px;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    /* ===== STAT BOX (Total Pengunjung) ===== */
+    .stat-box {
+      background: rgba(255, 255, 255, 0.55);
+      border: 1px solid rgba(30, 58, 95, 0.15);
+      border-radius: 10px;
+      text-align: center;
+    }
+    .stat-box .num { color: #1e3a5f; font-weight: 800; }
+    .stat-box .label { color: rgba(30, 58, 95, 0.75); font-size: 11.5px; font-weight: 600; }
+
+    /* ===== PAGINATION ===== */
+    .pagination {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 16px;
+    }
+    .pagination button,
+    .pagination span {
+      padding: 6px 10px;
+      border-radius: 4px;
+      border: 1px solid rgba(30, 58, 95, 0.2);
+      background: rgba(255, 255, 255, 0.7);
+      color: #1e3a5f;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .pagination button.active {
+      background: #2d5a8c;
+      color: #fff;
+      border-color: #2d5a8c;
+    }
+    .pagination button:hover:not(.active) { background: rgba(255, 255, 255, 0.9); }
+    .pagination span { cursor: default; padding: 6px 8px; }
+
+    /* ===== NAVBAR ===== */
+    .navbar {
+      background: rgba(30, 58, 95, 0.95);
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .navbar-title h1 { color: #fff; margin: 0; font-size: 18px; }
+    .navbar-title p { color: rgba(255, 255, 255, 0.8); margin: 4px 0 0; font-size: 12px; }
+    .navbar .menu a { color: rgba(255, 255, 255, 0.9); }
+    .navbar .menu a:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 768px) {
+      .container { grid-template-columns: 1fr; padding: 12px; gap: 12px; }
+
+      /* Tampilkan accordion header di mobile */
+      .sidebar-header { display: flex; }
+
+      /* Sidebar di mobile jadi full width di atas konten */
+      .sidebar {
+        position: static !important;
+        top: auto !important;
+        order: -1;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin-bottom: 8px;
+      }
+      .sidebar.hidden { display: none; }
+
+      .main-content { gap: 12px; }
+
+      .card { padding: 14px; border-radius: 10px; }
+      .sidebar .card { padding: 12px; }
+      .card h3 { font-size: 14px; }
+      .table-scroll thead th { padding: 6px; font-size: 10px; }
+      .table-scroll tbody td { padding: 6px; font-size: 10px; }
+      .navbar-title h1 { font-size: 14px; }
+      .navbar-title p { font-size: 10px; }
+      .navbar { padding: 8px 12px; }
+    }
+
+    @media (max-width: 480px) {
+      .container { padding: 8px; gap: 8px; }
+      .card { padding: 10px; }
+      .navbar-title h1 { font-size: 12px; }
+      .navbar-title p { font-size: 9px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-scroll">
+  <script>sptRequireAdminPage();</script>
+  <div class="navbar">
+     <div class="navbar-title">
+      <h1>📚 Sistem Informasi Perpustakaan Tunas Bangsa</h1>
+      <p class="navbar-subtitle">UPTD SPF SD Inpres Mariso 1</p>
+    </div>
+    <button class="navbar-toggle" onclick="document.getElementById('mainMenu').classList.toggle('open')" aria-label="Buka menu">☰</button>
+    <div class="menu" id="mainMenu">
+      <a href="index.html">Dashboard</a>
+      <a href="buku.html">Buku</a>
+      <a href="anggota.html">Anggota</a>
+      <a href="peminjaman.html">Peminjaman</a>
+      <a href="pengembalian.html">Pengembalian</a>
+      <a class="active" aria-current="page" href="kunjungan.html">Kunjungan</a>
+      <a href="rincian.html">Rincian</a>
+      <a href="laporan.html">Laporan</a>
+      <a href="javascript:void(0)" onclick="doLogout(); return false;">Keluar</a>
+    </div>
+  </div>
+
+  <div id="msgArea"></div>
+
+  <div class="container">
+    <!-- ===== SIDEBAR KIRI ===== -->
+    <div class="sidebar no-print" id="sidebarContent">
+      <!-- Accordion Header (Hanya tampil di mobile) -->
+      <div class="sidebar-header" id="sidebarHeader" onclick="toggleSidebarAccordion()">
+        <span>📷 Catat Kunjungan</span>
+        <span class="icon">▼</span>
+      </div>
+      <div class="card">
+        <h3 style="margin-bottom:14px;">Catat Kunjungan Siswa</h3>
+
+        <div class="form-group">
+          <label>Scan Barcode Anggota</label>
+          <div class="scan-row">
+            <div class="form-group" style="flex:1; min-width:220px;">
+              <input type="text" id="scanBarcodeInput" placeholder="Sorot barcode kartu anggota ke sini, atau ketik NIS lalu Enter" autocomplete="off">
+            </div>
+            <button type="button" class="btn secondary" onclick="openScanKameraKunjungan()">📷 Scan Kamera HP</button>
+          </div>
+          <p class="scan-hint">Bisa pakai scanner barcode USB/Bluetooth (otomatis terbaca di kotak di atas), atau tombol "Scan Kamera HP" untuk scan pakai kamera HP apa saja.</p>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Pilih Anggota</label>
+            <div class="searchable-select">
+              <input type="text" id="kjAnggotaSearch" placeholder="Cari nama atau kelas anggota..." autocomplete="off">
+              <input type="hidden" id="pilihAnggotaKunjungan">
+              <div class="ss-dropdown" id="kjAnggotaDropdown"></div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Keperluan (opsional)</label>
+            <input type="text" id="keperluan" placeholder="Misal: Baca buku, Tugas, Pinjam buku">
+          </div>
+        </div>
+        <button class="btn" onclick="prosesKunjungan()">Catat Kunjungan</button>
+      </div>
+    </div>
+
+    <!-- ===== KONTEN UTAMA KANAN ===== -->
+    <div class="main-content">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:10px;">
+          <h3>Kunjungan Hari Ini (<span id="tanggalHariIni"></span>)</h3>
+          <div class="stat-box" style="padding:10px 18px;">
+            <div class="num" id="totalHariIni" style="font-size:20px;">0</div>
+            <div class="label">Total Pengunjung</div>
+          </div>
+        </div>
+        <div class="table-scroll">
+        <table>
+          <thead>
+            <tr><th>Jam</th><th>Kelas</th><th>Nama</th><th>Keperluan</th><th>Aksi</th></tr>
+          </thead>
+          <tbody id="kunjunganTableBody"></tbody>
+        </table>
+        </div>
+        <div id="kunjunganPagination" class="pagination"></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-bottom:14px;">Rekap 7 Hari Terakhir</h3>
+        <div class="table-scroll">
+        <table>
+          <thead><tr><th>Tanggal</th><th>Jumlah Pengunjung</th></tr></thead>
+          <tbody id="rekapTableBody"></tbody>
+        </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal edit kunjungan -->
+  <div id="modalEditKunjungan" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.4); align-items:center; justify-content:center; z-index:999;">
+    <div class="card" style="width:340px;">
+      <h3 style="margin-bottom:14px;">Edit Kunjungan</h3>
+      <input type="hidden" id="ek_id">
+      <div class="form-group">
+        <label>Anggota</label>
+        <div class="searchable-select">
+          <input type="text" id="ekAnggotaSearch" placeholder="Cari nama atau kelas anggota..." autocomplete="off">
+          <input type="hidden" id="ek_pilihAnggota">
+          <div class="ss-dropdown" id="ekAnggotaDropdown"></div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Keperluan (opsional)</label>
+        <input type="text" id="ek_keperluan" placeholder="Misal: Baca buku, Tugas, Pinjam buku">
+      </div>
+      <div style="display:flex; gap:8px; margin-top:10px;">
+        <button class="btn" onclick="simpanEditKunjungan()">Simpan</button>
+        <button class="btn secondary" onclick="closeModal('modalEditKunjungan')">Batal</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-footer no-print">
+    <span>Di Kembangkan Oleh : <strong>Ade Irwansyah</strong> &copy; 2026</span>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+  <script>
+    const SCRIPT_URL = '';
+
+    // ===== SESSION TOKEN =====
+    // Diambil dari URL (?token=...) saat navigasi antar halaman, dengan fallback
+    // ke localStorage kalau URL tidak membawanya. Token WAJIB dikirim ke fungsi
+    // server yang butuh login (catatKunjungan, editKunjungan, hapusKunjungan),
+    // menggantikan pengecekan lewat UserProperties yang lama.
+    const SESSION_TOKEN = '' || localStorage.getItem('spt_token') || '';
+    if (SESSION_TOKEN) localStorage.setItem('spt_token', SESSION_TOKEN);
+
+    // ===== ACCORDION SIDEBAR MOBILE =====
+    function toggleSidebarAccordion() {
+      const sidebar = document.getElementById('sidebarContent');
+      const header = document.getElementById('sidebarHeader');
+      sidebar.classList.toggle('hidden');
+      header.classList.toggle('collapsed');
+    }
+
+    // Auto hide sidebar di mobile pada awal load
+    window.addEventListener('load', function() {
+      if (window.innerWidth <= 768) {
+        const sidebar = document.getElementById('sidebarContent');
+        const header = document.getElementById('sidebarHeader');
+        sidebar.classList.add('hidden');
+        header.classList.add('collapsed');
+      }
+    });
+
+    // Handle window resize
+    window.addEventListener('resize', function() {
+      const sidebar = document.getElementById('sidebarContent');
+      const header = document.getElementById('sidebarHeader');
+      if (window.innerWidth > 768) {
+        sidebar.classList.remove('hidden');
+        header.classList.remove('collapsed');
+      } else {
+        sidebar.classList.add('hidden');
+        header.classList.add('collapsed');
+      }
+    });
+
+    let dataAnggotaOptionsGlobal = [];
+    let dataAnggotaFullGlobal = [];
+    let kunjunganGlobal = [];
+
+    // Helper function untuk ambil kelas dari data anggota (support berbagai nama field)
+    function getKelasAnggota(a) {
+      return a['Kelas/Jurusan'] || a.Kelas || a.kelas || a.Tingkat || a.tingkat || a.Class || a.class || '-';
+    }
+
+    window.onload = function () {
+      document.getElementById('tanggalHariIni').textContent = formatTanggal(new Date());
+      whenGSRReady(() => {
+        // Load anggota options dulu, SETELAH selesai baru load kunjungan
+        google.script.run
+          .withSuccessHandler(list => {
+            if (!list) { showToast('Data anggota kosong/null dari server', 'error'); list = []; }
+            dataAnggotaFullGlobal = list;
+            dataAnggotaOptionsGlobal = list.map(a => ({ id: a.ID_Anggota, label: `${getKelasAnggota(a)} - ${a.Nama}` }));
+            // Setelah anggota terload, baru load kunjungan
+            loadKunjunganHariIni();
+            loadRekapMingguan();
+          })
+          .withFailureHandler(err => showToast('Gagal load anggota: ' + err.message, 'error'))
+          .getAllAnggota();
+      });
+      setupSearchableSelect({
+        searchId: 'kjAnggotaSearch',
+        hiddenId: 'pilihAnggotaKunjungan',
+        dropdownId: 'kjAnggotaDropdown',
+        dataGetter: () => dataAnggotaOptionsGlobal,
+      });
+      setupSearchableSelect({
+        searchId: 'ekAnggotaSearch',
+        hiddenId: 'ek_pilihAnggota',
+        dropdownId: 'ekAnggotaDropdown',
+        dataGetter: () => dataAnggotaOptionsGlobal,
+      });
+      setupScanBarcodeInput();
+    };
+
+    function loadKunjunganHariIni() {
+      google.script.run
+        .withSuccessHandler(renderKunjungan)
+        .withFailureHandler(err => showToast('Gagal load kunjungan: ' + err.message, 'error'))
+        .getKunjunganHariIni();
+    }
+
+    // kunjunganGlobal simpan SEMUA data hari ini (dipakai modal edit & konfirmasi hapus).
+    // Yang ditampilkan di tabel dibagi per halaman (30 baris/halaman).
+    function renderKunjungan(list) {
+      if (!list) list = [];
+      kunjunganGlobal = list;
+      document.getElementById('totalHariIni').textContent = list.length;
+      setupPagination(list, 30, renderKunjunganPage, 'kunjunganPagination');
+    }
+
+    function renderKunjunganPage(pageItems) {
+      const body = document.getElementById('kunjunganTableBody');
+      if (!pageItems.length) {
+        body.innerHTML = '<tr><td colspan="5"><div class="empty-state"><span class="icon">📭</span>Belum ada kunjungan hari ini</div></td></tr>';
+        return;
+      }
+      body.innerHTML = pageItems.map(k => {
+        const jam = new Date(k.Tanggal).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        const aData = dataAnggotaFullGlobal.find(a => a.ID_Anggota === k.ID_Anggota);
+        const kelas = aData ? getKelasAnggota(aData) : '-';
+        return `<tr>
+          <td>${jam}</td><td>${kelas}</td><td>${k.Nama}</td><td>${k.Keperluan || '-'}</td>
+          <td>
+            <button class="btn small" onclick="openEditKunjungan('${k.ID_Kunjungan}')">Edit</button>
+            <button class="btn small danger" onclick="hapusKunjunganKlik('${k.ID_Kunjungan}')">Hapus</button>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    function loadRekapMingguan() {
+      google.script.run
+        .withSuccessHandler(renderRekap)
+        .withFailureHandler(err => showToast('Gagal load rekap: ' + err.message, 'error'))
+        .getRekapKunjunganMingguan();
+    }
+
+    function renderRekap(data) {
+      if (!data) data = {};
+      const body = document.getElementById('rekapTableBody');
+      const tanggalList = Object.keys(data);
+      if (!tanggalList.length) {
+        body.innerHTML = '<tr><td colspan="2"><div class="empty-state"><span class="icon">📭</span>Belum ada data kunjungan</div></td></tr>';
+        return;
+      }
+      body.innerHTML = tanggalList.map(tgl => {
+        const d = new Date(tgl + 'T00:00:00');
+        return `<tr><td>${formatTanggal(d)}</td><td>${data[tgl]} pengunjung</td></tr>`;
+      }).join('');
+    }
+
+    // ===================================================================
+    // ===== SCAN BARCODE UNTUK KUNJUNGAN =====
+    // Dua jalur input, sama-sama berujung ke prosesKodeScan():
+    // 1) Scanner barcode USB/Bluetooth -> berperilaku seperti keyboard, ketik
+    //    cepat lalu kirim tombol Enter -> ditangkap oleh listener di bawah.
+    // 2) Kamera HP -> pakai popup scanner yang sudah ada di JavaScript.html
+    //    (openScanKamera), jalan di semua jenis HP karena berbasis browser.
+    // ===================================================================
+    function getNisAnggota(a) {
+      return a.Nis || a.NIS || a.No_HP || '';
+    }
+
+    function setupScanBarcodeInput() {
+      const input = document.getElementById('scanBarcodeInput');
+      if (!input) return;
+      input.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          const kode = input.value.trim();
+          input.value = '';
+          if (kode) prosesKodeScan(kode);
+        }
+      });
+      // Fokus otomatis ke kotak scan begitu halaman siap, supaya scanner
+      // USB/Bluetooth bisa langsung dipakai tanpa klik dulu.
+      input.focus();
+    }
+
+    function openScanKameraKunjungan() {
+      openScanKamera(function (kode) {
+        prosesKodeScan(kode);
+      });
+    }
+
+    function prosesKodeScan(kode) {
+      kode = String(kode || '').trim();
+      if (!kode) return;
+
+      if (!dataAnggotaFullGlobal.length) {
+        showResultModal('error', 'Data Belum Siap', 'Data anggota belum termuat, coba beberapa saat lagi.');
+        return;
+      }
+
+      // Cocokkan ke NIS dulu; kalau tidak ketemu, coba anggap kode itu ID_Anggota
+      let a = dataAnggotaFullGlobal.find(x => {
+        const nis = String(getNisAnggota(x) || '').trim();
+        return nis && nis === kode;
+      });
+      if (!a) {
+        a = dataAnggotaFullGlobal.find(x => String(x.ID_Anggota || '').trim() === kode);
+      }
+
+      if (!a) {
+        showResultModal('error', 'Tidak Ditemukan', 'Tidak ada anggota dengan kode/NIS "' + kode + '"');
+        return;
+      }
+
+      document.getElementById('pilihAnggotaKunjungan').value = a.ID_Anggota;
+      document.getElementById('kjAnggotaSearch').value = `${getKelasAnggota(a)} - ${a.Nama}`;
+      showToast('Anggota terpilih: ' + a.Nama, 'success');
+      document.getElementById('keperluan').focus();
+    }
+
+    function prosesKunjungan() {
+      const idAnggota = document.getElementById('pilihAnggotaKunjungan').value;
+      const keperluan = document.getElementById('keperluan').value;
+      if (!idAnggota) { showResultModal('error', 'Ups!', 'Pilih anggota terlebih dahulu dari daftar pencarian atau scan barcode'); return; }
+
+      showProgressModal('Mencatat kunjungan...');
+      google.script.run
+        .withSuccessHandler(res => {
+          hideProgressModal();
+          if (res.success) {
+            showResultModal('success', 'Berhasil!', 'Kunjungan ' + res.nama + ' berhasil dicatat');
+            document.getElementById('keperluan').value = '';
+            document.getElementById('kjAnggotaSearch').value = '';
+            document.getElementById('pilihAnggotaKunjungan').value = '';
+            document.getElementById('scanBarcodeInput').focus();
+            loadKunjunganHariIni();
+            loadRekapMingguan();
+          } else {
+            showResultModal('error', 'Ups!', res.message);
+          }
+        })
+        .withFailureHandler(err => {
+          hideProgressModal();
+          showResultModal('error', 'Ups!', 'Gagal: ' + err.message);
+        })
+        .catatKunjungan(idAnggota, keperluan, SESSION_TOKEN);
+    }
+
+    function openEditKunjungan(idKunjungan) {
+      const k = kunjunganGlobal.find(x => x.ID_Kunjungan === idKunjungan);
+      if (!k) { showResultModal('error', 'Ups!', 'Data kunjungan tidak ditemukan'); return; }
+      document.getElementById('ek_id').value = k.ID_Kunjungan;
+      document.getElementById('ek_pilihAnggota').value = k.ID_Anggota;
+      const aEdit = dataAnggotaFullGlobal.find(x => x.ID_Anggota === k.ID_Anggota);
+      document.getElementById('ekAnggotaSearch').value = aEdit ? `${getKelasAnggota(aEdit)} - ${aEdit.Nama}` : k.Nama;
+      document.getElementById('ek_keperluan').value = k.Keperluan || '';
+      document.getElementById('modalEditKunjungan').style.display = 'flex';
+    }
+
+    function simpanEditKunjungan() {
+      const idKunjungan = document.getElementById('ek_id').value;
+      const idAnggota = document.getElementById('ek_pilihAnggota').value;
+      const keperluan = document.getElementById('ek_keperluan').value;
+      if (!idAnggota) { showResultModal('error', 'Ups!', 'Pilih anggota terlebih dahulu dari daftar pencarian'); return; }
+
+      closeModal('modalEditKunjungan');
+      showProgressModal('Menyimpan perubahan...');
+      google.script.run
+        .withSuccessHandler(res => {
+          hideProgressModal();
+          if (res.success) {
+            showResultModal('success', 'Berhasil!', 'Kunjungan ' + res.nama + ' berhasil diperbarui');
+            loadKunjunganHariIni();
+            loadRekapMingguan();
+          } else {
+            showResultModal('error', 'Ups!', res.message);
+          }
+        })
+        .withFailureHandler(err => {
+          hideProgressModal();
+          showResultModal('error', 'Ups!', 'Gagal: ' + err.message);
+        })
+        .editKunjungan(idKunjungan, { idAnggota: idAnggota, keperluan: keperluan }, SESSION_TOKEN);
+    }
+
+    function hapusKunjunganKlik(idKunjungan) {
+      const k = kunjunganGlobal.find(x => x.ID_Kunjungan === idKunjungan);
+      const detail = k ? `<br><strong>${k.Nama}</strong><br>Keperluan: ${k.Keperluan || '-'}` : '';
+      showConfirm('Hapus catatan kunjungan ini?' + detail, () => {
+        showProgressModal('Menghapus kunjungan...');
+        google.script.run
+          .withSuccessHandler(res => {
+            hideProgressModal();
+            if (res.success) {
+              showResultModal('success', 'Berhasil!', 'Catatan kunjungan berhasil dihapus');
+              loadKunjunganHariIni();
+              loadRekapMingguan();
+            } else {
+              showResultModal('error', 'Ups!', res.message);
+            }
+          })
+          .withFailureHandler(err => {
+            hideProgressModal();
+            showResultModal('error', 'Ups!', 'Gagal: ' + err.message);
+          })
+          .hapusKunjungan(idKunjungan, SESSION_TOKEN);
+      });
+    }
+  </script>
+  </div>
+</body>
+</html>
